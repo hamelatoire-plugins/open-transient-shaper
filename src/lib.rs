@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 pub mod dsp;
 mod editor;
+pub mod presets;
 
 use dsp::{gain_of_db, Amounts, Settings, Shaper, MAX_CHANNELS, MAX_LOOKAHEAD_MS};
 
@@ -412,6 +413,121 @@ impl Vst3Plugin for TransientShaperPlugin {
     const VST3_CLASS_ID: [u8; 16] = *b"HamelatoireTrns1";
     const VST3_SUBCATEGORIES: &'static [Vst3SubCategory] =
         &[Vst3SubCategory::Fx, Vst3SubCategory::Dynamics];
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Sets a parameter's plain value the way a host does.
+    fn set_plain<P: Param>(param: &P, plain: P::Plain) {
+        let ptr = param.as_ptr();
+        // SAFETY: the parameter outlives the call, and nothing else reads it meanwhile.
+        unsafe { ptr._internal_set_normalized_value(param.preview_normalized(plain)) };
+    }
+
+    /// Sets every parameter a preset sets, the way a host does.
+    fn load(params: &ShaperParams, preset: &presets::Preset) {
+        for (id, ptr, _) in params.param_map() {
+            // SAFETY: the parameters outlive the call, and nothing else reads them meanwhile.
+            unsafe {
+                if let Some(t) = preset.target(&id, ptr) {
+                    ptr._internal_set_normalized_value(t);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn nan_free_through_every_preset() {
+        for preset in &presets::PRESETS {
+            let params = ShaperParams::default();
+            load(&params, preset);
+            for p in [
+                &params.attack,
+                &params.sustain,
+                &params.input,
+                &params.output,
+                &params.mix,
+            ] {
+                p.smoothed.reset(p.value());
+            }
+            let mut shaper = Shaper::new(48_000.0);
+            shaper.set(&params.settings());
+            shaper.reset();
+            let mut furthest = 0.0f32;
+            // Plucked tones that decay, then silence, so every preset shapes a hit and a tail.
+            for i in 0..96_000 {
+                let t = i % 12_000;
+                let x = if t < 9_000 {
+                    (-(t as f32) / 2_000.0).exp() * (i as f32 * 0.03).sin()
+                } else {
+                    0.0
+                };
+                let mut audio = [x, -0.5 * x];
+                let frame = shaper.process(&mut audio, &params.next_amounts());
+                assert!(
+                    audio.iter().all(|v| v.is_finite()),
+                    "{}: {audio:?} at {i}",
+                    preset.name
+                );
+                if frame.gain_db.abs() > furthest.abs() {
+                    furthest = frame.gain_db;
+                }
+            }
+            assert!(
+                furthest.abs() > 1.0,
+                "{} never shapes: {furthest} dB",
+                preset.name
+            );
+        }
+    }
+
+    #[test]
+    fn presets_name_real_parameters_in_range() {
+        let params = ShaperParams::default();
+        let map = params.param_map();
+        let names: Vec<_> = presets::PRESETS.iter().map(|p| p.name).collect();
+        let unique: std::collections::BTreeSet<_> = names.iter().collect();
+        assert_eq!(names.len(), unique.len(), "{names:?}");
+        for preset in &presets::PRESETS {
+            for &(id, plain) in preset.values {
+                assert!(
+                    !presets::KEPT.contains(&id),
+                    "{}: sets kept {id}",
+                    preset.name
+                );
+                let (_, ptr, _) = map
+                    .iter()
+                    .find(|(i, _, _)| i == id)
+                    .unwrap_or_else(|| panic!("{}: no parameter {id}", preset.name));
+                let back = unsafe { ptr.preview_plain(ptr.preview_normalized(plain)) };
+                assert!(
+                    (back - plain).abs() <= plain.abs() * 1e-3 + 1e-3,
+                    "{}: {id} = {plain} comes back as {back}",
+                    preset.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_applied_preset_is_recognised_until_a_knob_moves() {
+        let params = ShaperParams::default();
+        assert!(presets::current(&params).is_none());
+        for preset in &presets::PRESETS {
+            load(&params, preset);
+            assert_eq!(presets::current(&params).map(|p| p.name), Some(preset.name));
+            // The kept controls don't count.
+            set_plain(&params.input, 3.0);
+            set_plain(&params.output, -3.0);
+            set_plain(&params.mix, 0.5);
+            set_plain(&params.link, 0.25);
+            assert_eq!(presets::current(&params).map(|p| p.name), Some(preset.name));
+        }
+        set_plain(&params.attack, 33.3);
+        assert!(presets::current(&params).is_none());
+    }
 }
 
 nice_export_clap!(TransientShaperPlugin);

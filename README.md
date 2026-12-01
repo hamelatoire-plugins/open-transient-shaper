@@ -5,6 +5,10 @@ Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui.
 
 <img src="docs/screenshots/plugin-punch.png" alt="Open Transient Shaper on a drum loop with Attack at +70% and Sustain at -45%: the gain-change lane shows a green boost on every hit and an orange cut on every tail" width="720">
 
+- **Factory presets** in the header: Punchy Kick, Snappy Snare, Tight Drums, Drum Bus Snap,
+  Softer Pick, Plucky Bass and More Room. A preset sets every control except Input, Output,
+  Mix and Stereo Link, goes through the host so it can be undone, and the menu shows "Custom"
+  once you move a knob.
 - **Attack** from −100 % to +100 %: boost the start of every hit for more punch, or cut it to
   push drums back and soften plucks.
 - **Sustain** from −100 % to +100 %: bring up the tail and the room, or tighten it like a gate
@@ -112,8 +116,9 @@ is boosted at +100 % Attack and cut at −100 % (and cut from the first cycle wi
 that the same hit 40 dB quieter gets the same gain curve, that Sustain holds up or pulls down a
 decaying pluck, that lookahead delays the audio by exactly the reported latency, that Mix at 0
 is dry, that the clipper keeps boosted peaks under 0 dBFS without a kink at its knee, that
-linked channels get the same gain, and that nothing goes NaN or denormal after 20 seconds of
-silence at extreme settings.
+linked channels get the same gain, that nothing goes NaN or denormal after 20 seconds of
+silence at extreme settings, and that every factory preset names real parameters in range,
+shapes plucked tones without NaNs and is recognised until a knob moves.
 
 ## Releases
 
