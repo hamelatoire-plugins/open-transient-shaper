@@ -1,3 +1,4 @@
+use crate::presets::{current, PRESETS};
 use crate::{Column, ShaperParams, Shared, COLUMNS_PER_SECOND, HISTORY_COLUMNS};
 use egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use nice_plug::{context::gui::GuiContext, editor::dpi::LogicalSize, prelude::*};
@@ -125,7 +126,7 @@ impl NiceEguiApp for ShaperEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, setter, params, &mut self.paused);
+                    top_bar(ui, &gui, setter, params, &mut self.paused);
                     ui.add_space(6.0);
                     knob_row(
                         ui,
@@ -189,7 +190,13 @@ fn set<P: Param>(setter: &ParamSetter, param: &P, value: P::Plain) {
     setter.end_set_parameter(param);
 }
 
-fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &ShaperParams, paused: &mut bool) {
+fn top_bar(
+    ui: &mut egui::Ui,
+    gui: &GuiContext,
+    setter: &ParamSetter,
+    params: &ShaperParams,
+    paused: &mut bool,
+) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new("OPEN TRANSIENT SHAPER")
@@ -206,6 +213,30 @@ fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &ShaperParams, pause
         {
             set(setter, &params.clip, !clip);
         }
+        ui.add_space(20.0);
+        ui.label(RichText::new("PRESET").color(LABEL));
+        let selected = current(params);
+        egui::ComboBox::from_id_salt("preset")
+            .width(150.0)
+            .selected_text(selected.map_or("Custom", |p| p.name))
+            .show_ui(ui, |ui| {
+                for preset in &PRESETS {
+                    let is = selected.is_some_and(|p| p.name == preset.name);
+                    if ui
+                        .selectable_label(is, preset.name)
+                        .on_hover_text(preset.description)
+                        .clicked()
+                    {
+                        preset.apply(params, gui);
+                    }
+                }
+            })
+            .response
+            .on_hover_text(
+                selected.map_or("Your own settings. Pick a preset to start from", |p| {
+                    p.description
+                }),
+            );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui
                 .selectable_label(*paused, if *paused { "▶ Resume" } else { "⏸ Pause" })
