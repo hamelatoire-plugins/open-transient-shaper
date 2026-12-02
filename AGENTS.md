@@ -8,6 +8,7 @@ A level-independent transient shaper plugin (VST3 and CLAP, plus an Audio Unit o
 - `src/lib.rs`: parameters and their smoothing, latency reporting, and the history the editor draws.
 - `src/editor.rs`: the egui window: knobs, the preset menu, the scrolling waveform, the gain-change lane and the in/out/gain meters.
 - `src/presets.rs`: the factory presets and the menu's logic (ADR 0012). A new parameter goes back to its default when a preset is applied; give it a value in the presets that need one, or add it to `KEPT` if presets should leave it alone.
+- `src/user_presets.rs`: user presets, saved as JSON files in the Documents folder (ADR 0013, which copies ADR 0016 of Open Lo-fi). It's shared by every Hamelatoire plugin, so keep it free of anything specific to this one; a fix to it is copied to every plugin.
 
 ## Commands
 
@@ -18,6 +19,16 @@ cargo run --release --bin transient-shaper-standalone -- --input-device ""
 ```
 
 Check changes to the editor in a host or the standalone, since the tests only cover the DSP and the presets.
+
+## Adding user presets to another plugin
+
+`src/user_presets.rs` is copied unchanged into every plugin (ADR 0013, from Open Lo-fi's ADR 0016):
+
+1. Copy the file and add `pub mod user_presets;` to `lib.rs`.
+2. Add `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"` and `dirs = "6"` to `Cargo.toml`.
+3. Add `#[persist = "user-preset"] pub user_preset: Arc<RwLock<String>>` to the params (default empty).
+4. In the editor: keep `PresetMenu::new(Plugin::NAME, CLAP_ID, &KEPT, params.user_preset.clone())`, call `refresh()` in `build`, and replace the preset `ComboBox` with `presets.ui(ui, params, gui, &factory, current_factory)`, applying the factory preset whose index it returns (see `top_bar` in `src/editor.rs`).
+5. Add the ADR, the README's User presets bullet and this checklist, then `cargo test`.
 
 ## Rules the code depends on
 

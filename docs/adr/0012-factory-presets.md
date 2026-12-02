@@ -21,4 +21,4 @@ A PRESET menu in the header, next to the Clip switch, offers starting points: Pu
 
 - A new parameter goes back to its default whenever a preset is applied. Give it a value in the presets that need one, or add it to `KEPT`.
 - `nan_free_through_every_preset`, `presets_name_real_parameters_in_range` and `an_applied_preset_is_recognised_until_a_knob_moves` cover the presets; how they sound still needs listening to.
-- The menu isn't saved: it's worked out from the parameters, so a session reopens on the preset it still matches.
+- The menu isn't saved for factory presets: it's worked out from the parameters, so a session reopens on the preset it still matches. The selected user preset's name is saved with the project (ADR 0013), since a user preset can't be recognised from the parameters alone.
