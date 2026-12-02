@@ -1,5 +1,6 @@
-use crate::presets::{current, PRESETS};
-use crate::{Column, ShaperParams, Shared, COLUMNS_PER_SECOND, HISTORY_COLUMNS};
+use crate::presets::{current, KEPT, PRESETS};
+use crate::user_presets::{Factory, PresetMenu};
+use crate::{Column, ShaperParams, Shared, TransientShaperPlugin, COLUMNS_PER_SECOND, HISTORY_COLUMNS};
 use egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use nice_plug::{context::gui::GuiContext, editor::dpi::LogicalSize, prelude::*};
 use nice_plug_egui::{
@@ -53,6 +54,12 @@ pub fn create(
         EguiNiceSettings::new()
             .with_resize_hint(ResizeHint::resizable().with_min_logical_size(MIN_SIZE)),
         ShaperEditor {
+            presets: PresetMenu::new(
+                TransientShaperPlugin::NAME,
+                TransientShaperPlugin::CLAP_ID,
+                &KEPT,
+                params.user_preset.clone(),
+            ),
             params,
             shared,
             gui: None,
@@ -65,6 +72,7 @@ pub fn create(
 
 pub struct ShaperEditor {
     params: Arc<ShaperParams>,
+    presets: PresetMenu,
     shared: Arc<Shared>,
     /// Only set while the window is open.
     gui: Option<GuiContext>,
@@ -104,6 +112,7 @@ impl NiceEguiApp for ShaperEditor {
         style.visuals.panel_fill = BACKGROUND;
         style.visuals.selection.bg_fill = ACCENT.gamma_multiply(0.6);
         ctx.set_global_style(style);
+        self.presets.refresh();
         self.gui = Some(gui);
         Ok(())
     }
@@ -126,7 +135,7 @@ impl NiceEguiApp for ShaperEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, &gui, setter, params, &mut self.paused);
+                    top_bar(ui, &gui, setter, params, &mut self.paused, &mut self.presets);
                     ui.add_space(6.0);
                     knob_row(
                         ui,
@@ -196,6 +205,7 @@ fn top_bar(
     setter: &ParamSetter,
     params: &ShaperParams,
     paused: &mut bool,
+    presets: &mut PresetMenu,
 ) {
     ui.horizontal(|ui| {
         ui.label(
@@ -215,28 +225,20 @@ fn top_bar(
         }
         ui.add_space(20.0);
         ui.label(RichText::new("PRESET").color(LABEL));
-        let selected = current(params);
-        egui::ComboBox::from_id_salt("preset")
-            .width(150.0)
-            .selected_text(selected.map_or("Custom", |p| p.name))
-            .show_ui(ui, |ui| {
-                for preset in &PRESETS {
-                    let is = selected.is_some_and(|p| p.name == preset.name);
-                    if ui
-                        .selectable_label(is, preset.name)
-                        .on_hover_text(preset.description)
-                        .clicked()
-                    {
-                        preset.apply(params, gui);
-                    }
-                }
+        let factory: Vec<Factory> = PRESETS
+            .iter()
+            .map(|p| Factory {
+                name: p.name,
+                description: p.description,
             })
-            .response
-            .on_hover_text(
-                selected.map_or("Your own settings. Pick a preset to start from", |p| {
-                    p.description
-                }),
-            );
+            .collect();
+        let selected = current(params).and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
+        if let Some(preset) = presets
+            .ui(ui, params, gui, &factory, selected)
+            .and_then(|i| PRESETS.get(i))
+        {
+            preset.apply(params, gui);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui
                 .selectable_label(*paused, if *paused { "▶ Resume" } else { "⏸ Pause" })

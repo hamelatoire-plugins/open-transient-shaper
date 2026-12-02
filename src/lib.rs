@@ -1,11 +1,12 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 pub mod dsp;
 mod editor;
 pub mod presets;
+pub mod user_presets;
 
 use dsp::{gain_of_db, Amounts, Settings, Shaper, MAX_CHANNELS, MAX_LOOKAHEAD_MS};
 
@@ -83,6 +84,10 @@ pub struct ShaperParams {
     /// Soft-clip the output below 0 dBFS.
     #[id = "clip"]
     pub clip: BoolParam,
+
+    /// The name of the user preset last loaded or saved, shown in the menu. Not a parameter.
+    #[persist = "user-preset"]
+    pub user_preset: Arc<RwLock<String>>,
 }
 
 fn format_ms(ms: f32) -> String {
@@ -182,6 +187,7 @@ impl Default for ShaperParams {
             .with_value_to_string(formatters::v2s_f32_percentage(0))
             .with_string_to_value(formatters::s2v_f32_percentage()),
             clip: BoolParam::new("Clip", false),
+            user_preset: Arc::new(RwLock::new(String::new())),
         }
     }
 }

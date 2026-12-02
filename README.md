@@ -9,6 +9,13 @@ Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui.
   Softer Pick, Plucky Bass and More Room. A preset sets every control except Input, Output,
   Mix and Stereo Link, goes through the host so it can be undone, and the menu shows "Custom"
   once you move a knob.
+- **User presets**: **Save** the current settings under a name, pick them from the same menu
+  under the factory presets, and **Delete** them. Each is a JSON file you can back up or
+  share, in `Documents\Hamelatoire\Open Transient Shaper\Presets` on Windows,
+  `~/Documents/Hamelatoire/Open Transient Shaper/Presets` on Linux and
+  `~/Library/Audio/Presets/Hamelatoire/Open Transient Shaper/Presets` on macOS; **Folder**
+  opens it. The menu remembers the preset with the project. See
+  [ADR 0013](docs/adr/0013-user-presets.md).
 - **Attack** from −100 % to +100 %: boost the start of every hit for more punch, or cut it to
   push drums back and soften plucks.
 - **Sustain** from −100 % to +100 %: bring up the tail and the room, or tighten it like a gate
@@ -147,8 +154,10 @@ that the same hit 40 dB quieter gets the same gain curve, that Sustain holds up 
 decaying pluck, that lookahead delays the audio by exactly the reported latency, that Mix at 0
 is dry, that the clipper keeps boosted peaks under 0 dBFS without a kink at its knee, that
 linked channels get the same gain, that nothing goes NaN or denormal after 20 seconds of
-silence at extreme settings, and that every factory preset names real parameters in range,
-shapes plucked tones without NaNs and is recognised until a knob moves.
+silence at extreme settings, that every factory preset names real parameters in range,
+shapes plucked tones without NaNs and is recognised until a knob moves, and that user presets
+round-trip through their files, survive unknown and missing parameters, skip bad files and get
+safe file names.
 
 ## Releases
 
