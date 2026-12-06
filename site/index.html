@@ -169,6 +169,21 @@
             <h3>Linux <small>x86-64</small></h3>
             <ul class="files">
               <li>
+                <a data-asset-pattern="-linux-amd64\.deb$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-transient-shaper/releases/latest">
+                  <strong>Debian and Ubuntu</strong><span>Package (.deb) for <code>sudo apt install ./file</code></span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.rpm$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-transient-shaper/releases/latest">
+                  <strong>Fedora</strong><span>Package (.rpm) for <code>sudo dnf install ./file</code></span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.pkg\.tar\.zst$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-transient-shaper/releases/latest">
+                  <strong>Arch</strong><span>Package (.pkg.tar.zst) for <code>sudo pacman -U ./file</code></span></a>
+              </li>
+              <li>
                 <a data-asset="open-transient-shaper-plugins-linux.zip"
                    href="https://github.com/hamelatoire-plugins/open-transient-shaper/releases/latest/download/open-transient-shaper-plugins-linux.zip">
                   <strong>VST3 and CLAP</strong><span>open-transient-shaper-plugins-linux.zip</span></a>
@@ -182,7 +197,10 @@
 
         <div class="install">
           <h3>Installing the plugins</h3>
-          <p>On Windows and macOS, the installers put the plugins in the right folders for you. Otherwise,
+          <p>On Windows and macOS, the installers put the plugins in the right folders for you. On Linux,
+            the Debian, Fedora and Arch packages install the plugins system-wide in
+            <code>/usr/lib/vst3</code> and <code>/usr/lib/clap</code> (installing needs root; remove them
+            with <code>apt remove</code>, <code>dnf remove</code> or <code>pacman -R</code>). Otherwise,
             unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
             folders, then rescan plugins in your DAW. On macOS, the Audio Unit
             (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
